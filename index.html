@@ -10,59 +10,74 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FoE Stations">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#17222d;--mute:#5d6b78;--line:#d8dee4;--acc:#0b6e8f;--ok:#1d7a46;--warn:#a15c00;--bad:#b3261e}
+/* Colours follow the DMZ app. <html data-theme="light|dark|system">; "system" follows the device. */
+:root{--ink:#0f172a;--mute:#5b677a;--paper:#fff;--bg:#f6f8fb;--soft:#f1f4f9;--line:#e4e8ef;--acc:#4f46e5;--accink:#fff;--grad:linear-gradient(135deg,#4f46e5,#7c3aed);
+--ok:#15803d;--oksoft:#e7f6ec;--warn:#b45309;--warnsoft:#fef5e1;--bad:#dc2626;--badsoft:#fdecec;color-scheme:light}
+[data-theme=dark]{--ink:#e7eaf0;--mute:#aab3c2;--paper:#171a21;--bg:#0f1116;--soft:#242833;--line:#2e3340;--acc:#8b93ff;--accink:#11131a;--grad:linear-gradient(135deg,#6366f1,#8b5cf6);
+--ok:#4ade80;--oksoft:#173326;--warn:#fbbf24;--warnsoft:#3a2f17;--bad:#f87171;--badsoft:#3f1f24;color-scheme:dark}
+@media (prefers-color-scheme:dark){[data-theme=system]{--ink:#e7eaf0;--mute:#aab3c2;--paper:#171a21;--bg:#0f1116;--soft:#242833;--line:#2e3340;--acc:#8b93ff;--accink:#11131a;--grad:linear-gradient(135deg,#6366f1,#8b5cf6);
+--ok:#4ade80;--oksoft:#173326;--warn:#fbbf24;--warnsoft:#3a2f17;--bad:#f87171;--badsoft:#3f1f24;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.45 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
-header{background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;flex:1;min-width:180px;cursor:pointer}
-header button{color:var(--ink)}
-nav{display:flex;gap:8px;max-width:1000px;margin:12px auto 0;padding:0 12px}
+body{margin:0;font:15px/1.45 Roboto,system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;flex:1;cursor:pointer;display:flex;gap:8px;align-items:center}
+header h1 img{width:28px;height:28px;border-radius:7px}
+nav{display:flex;gap:6px;max-width:1000px;margin:12px auto 0;padding:0 12px}
 nav button{flex:1}
+nav span{display:block;font-size:18px;line-height:1.2}
 main{max-width:1000px;margin:0 auto;padding:12px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
-button.on,button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.on,button.primary{background:var(--grad);border-color:transparent;color:#fff}
 button.link{border:0;background:none;padding:2px 4px;font-weight:600;text-align:left}
 button.danger{color:var(--bad)}
 [hidden]{display:none!important}
-input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:#fff;width:100%}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--paper);width:100%}
 input[type=checkbox]{width:20px;height:20px;margin:0 8px 0 0;flex:none;accent-color:var(--ok)}
 input[type=range]{padding:0;accent-color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.tiles .card{margin:0}.tiles b{display:block;font-size:28px;line-height:1.2}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 2px #0f172a0f}
 .grid .card{margin:0}
 .st{cursor:pointer}.st:hover{border-color:var(--acc)}
 h2{margin:6px 0 2px;font-size:20px}h3{margin:0 0 8px;font-size:16px}
 .mute{color:var(--mute);font-size:13px}
-.bar{height:8px;background:#e6ebef;border-radius:4px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ok)}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ok)}
 .tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:5px;text-align:left;white-space:nowrap}
-th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:1}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
 td input{min-width:90px}
 .cell{cursor:pointer;text-align:center;border-radius:6px}
-.full{background:#dcf1e4;color:var(--ok)}.part{background:#fdeed3;color:var(--warn)}.none{background:#eef1f4;color:var(--mute)}
+.full{background:var(--oksoft);color:var(--ok)}.part{background:var(--warnsoft);color:var(--warn)}.none{background:var(--soft);color:var(--mute)}
 .devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.dev{border:1px solid var(--line);border-radius:10px;padding:10px}
+.dev{border:1px solid var(--line);border-radius:12px;padding:10px}
 .line{display:flex;align-items:center;gap:6px;padding:3px 0}
 .line label{display:flex;align-items:center;flex:1}
 .dev textarea{margin:6px 0;min-height:40px;resize:vertical}
 .calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
-.badge{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;background:#eef1f4}
-.High{background:#fbe0de;color:var(--bad)}.Medium{background:#fdeed3;color:var(--warn)}
-dialog{border:0;border-radius:12px;padding:14px;width:min(360px,92vw);box-shadow:0 10px 40px #0005}
-dialog::backdrop{background:#0006}
+.badge{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;background:var(--soft)}
+.High{background:var(--badsoft);color:var(--bad)}.Medium{background:var(--warnsoft);color:var(--warn)}
+.hit{display:block;width:100%;text-align:left;margin-top:6px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:14px;width:min(360px,92vw);background:var(--paper);color:var(--ink);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0008}
 dialog button{display:block;width:100%;margin-top:8px}
-@media print{header button,nav,.tabs,.noprint{display:none}body{background:#fff}input,select{border:0}}
+@media (max-width:700px){
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--paper);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+  nav button{border:0;padding:4px 0;font-size:12px}
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+}
+@media print{:root,[data-theme]{--ink:#000;--paper:#fff;--bg:#fff;--soft:#eee;--line:#ccc;color-scheme:light}header button,nav,.tabs,.noprint{display:none!important}header{position:static}input,select{border:0}}
 </style>
 </head>
 <body>
 <header>
-  <h1 data-act="home">Future of Egypt – Instrumentation</h1>
-  <button id="install" data-act="install" hidden>Install app</button>
-  <button data-act="export">Save backup</button>
-  <button data-act="import">Load backup</button>
+  <h1 data-act="dashPage"><img src="icon-192.png" alt="" onerror="this.remove()">Future of Egypt</h1>
+  <button id="update" class="primary" data-act="update" hidden>Update</button>
+  <button data-act="themeMenu" aria-label="Theme">◐</button>
+  <button data-act="more" aria-label="More actions">⋮</button>
   <input type="file" id="file" hidden>
 </header>
 <nav id="nav"></nav>
@@ -104,7 +119,7 @@ let db = read(KEY);
 if(!db && SEED){ db = fromSeed(SEED, read(OLD_KEY)); save(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('Could not save on this device. Use "Save backup".'); } }
 
-let view = {page:'stations', st:null, tab:'devices', row:null, show:'open'};
+let view = {page:'dash', st:null, tab:'devices', row:null, show:'open'};
 const app = document.getElementById('app'), menu = document.getElementById('menu');
 const station = () => db.stations.find(s=>s.n===view.st);
 const count = c => [c.checks.filter(x=>x[1]).length, c.checks.length];
@@ -117,21 +132,21 @@ const openItems = () => db.maint.filter(m=>m.status!=='Done');
 function render(){
   const y = scrollY;
   const nav = document.getElementById('nav');
-  document.querySelector('[data-act=export]').hidden = !db; // nothing to save until data is loaded
   if(!db){
     nav.innerHTML='';
     app.innerHTML = `<div class="card"><h3>Load your station data</h3><p>This phone has no station data yet. Open your private link on this phone, or paste it here.</p><input id="link" placeholder="Paste your private link" autocomplete="off"><p><button class="primary" data-act="openLink">Open link</button> <button data-act="import">Load backup</button></p></div>`;
     return;
   }
-  nav.innerHTML = `<button data-act="home" class="${view.page==='stations'?'on':''}">Stations</button><button data-act="rangesPage" class="${view.page==='ranges'?'on':''}">Ranges</button><button data-act="maintPage" class="${view.page==='maint'?'on':''}">Maintenance (${openItems().length} open)</button>`;
-  if(view.page==='maint') renderMaint(app, null);
+  nav.innerHTML = [['dash','dashPage','📊','Dashboard'],['stations','home','🏭','Stations'],['ranges','rangesPage','📏','Ranges'],['maint','maintPage','🔧','Maintenance']].map(([p,a,i,t])=>`<button data-act="${a}" class="${view.page===p?'on':''}"><span>${i}</span>${t}${p==='maint'&&openItems().length?' ('+openItems().length+')':''}</button>`).join('');
+  if(view.page==='dash') renderDash(app);
+  else if(view.page==='maint') renderMaint(app, null);
   else if(view.page==='ranges'){
     const s = station();
     app.innerHTML = `<div class="tabs">${db.stations.map(x=>`<button data-act="rangeStation" data-id="${x.n}" class="${x.n===s.n?'on':''}">${esc(x.name)}</button>`).join('')}</div><h2>${esc(s.name)} – Ranges (4–20 mA)</h2><div id="body"></div>`;
     renderRanges(document.getElementById('body'), s);
   }
   else if(view.st===null){
-    app.innerHTML = `<div class="grid">${db.stations.map(s=>{ const m=openItems().filter(x=>x.st===s.n).length; return `<div class="card st" data-act="station" data-id="${s.n}"><h2>${esc(s.name)}</h2><div class="mute">${esc(s.contractor)} · ${esc(s.pumps)} pumps</div>${bar(progress(s))}${m?`<div class="badge High">${m} need maintenance</div>`:''}</div>`; }).join('')}</div>`;
+    app.innerHTML = `<input type="search" id="search" dir="auto" placeholder="Search locations, devices, notes" aria-label="Search"><div id="hits" style="margin-bottom:12px"></div><div class="grid">${db.stations.map(s=>{ const m=openItems().filter(x=>x.st===s.n).length; return `<div class="card st" data-act="station" data-id="${s.n}"><h2>${esc(s.name)}</h2><div class="mute">${esc(s.contractor)} · ${esc(s.pumps)} pumps</div>${bar(progress(s))}${m?`<div class="badge High">${m} need maintenance</div>`:''}</div>`; }).join('')}</div>`;
   } else {
     const s = station();
     const tabs = [['devices','Devices'],['maint','Maintenance'],['calc','Calculator']];
@@ -179,14 +194,14 @@ function renderRanges(el, s){
 function renderMaint(el, s){
   const all = db.maint.filter(m=>!s || m.st===s.n);
   const done = all.filter(m=>m.status==='Done').length;
-  const list = all.filter(m=>view.show==='all' || (view.show==='done') === (m.status==='Done'));
+  const list = all.filter(m=>view.show==='all' || (view.show==='done') === (m.status==='Done')).filter(m=>!view.prio || m.priority===view.prio);
   const avg = all.length ? Math.round(all.reduce((a,m)=>a+percent(m),0)/all.length) : 0;
   el.innerHTML = `<div class="card"><h3>Maintenance progress</h3>${pctBar(avg)}<div class="mute">${avg}% overall · ${all.length-done} open · ${done} done</div>
-    <div class="tabs">${[['open','Open'],['done','Done'],['all','All']].map(([k,t])=>`<button data-act="show" data-id="${k}" class="${view.show===k?'on':''}">${t}</button>`).join('')}<button class="primary" data-act="newMaint">+ Add device for maintenance</button></div></div>
+    <div class="tabs">${[['open','Open'],['done','Done'],['all','All']].map(([k,t])=>`<button data-act="show" data-id="${k}" class="${view.show===k?'on':''}">${t}</button>`).join('')}<button class="primary" data-act="newMaint">+ Add device for maintenance</button></div><div class="tabs">${[['','Any priority'],['High','High'],['Medium','Medium'],['Low','Low']].map(([k,t])=>`<button data-act="prio" data-id="${k}" class="${(view.prio||'')===k?'on':''}">${t}</button>`).join('')}</div></div>
   ${list.map(m=>{ const p=percent(m), st=db.stations.find(x=>x.n===m.st); return `<div class="card">
     <h3>#${m.no} · ${esc(st?.name)} · ${esc(m.loc)} · ${esc(m.device)}</h3>
     <div dir="auto">${esc(m.problem)}</div>
-    <div><span class="badge ${esc(m.priority)}">${esc(m.priority)} priority</span> <span class="mute">Added ${esc(m.created)}${m.due?' · Due '+esc(m.due):''}${m.status!=='Done'&&m.due&&m.due<today()?' · <b style="color:var(--bad)">Overdue</b>':''}</span></div>
+    <div><span class="badge ${esc(m.priority)}">${esc(m.priority)} priority</span> <span class="mute">Added ${esc(m.created)}${m.due?' · Due '+esc(m.due):''}${m.assignee?' · Assigned to '+esc(m.assignee):''}${m.status!=='Done'&&m.due&&m.due<today()?' · <b style="color:var(--bad)">Overdue</b>':''}</span></div>
     ${pctBar(p)}<div class="mute">${p}% done</div>
     <div class="calc"><label>Status<select data-status="${m.id}">${STATUSES.map(x=>`<option ${x===m.status?'selected':''}>${x}</option>`).join('')}</select></label>
       ${!m.tasks.length&&m.status!=='Done'?`<label>Progress<input type="range" min="0" max="100" step="5" value="${m.percent}" data-percent="${m.id}"></label>`:''}</div>
@@ -233,6 +248,7 @@ function maintForm(m, pre={}){
     ['device','Device',m?.device ?? pre.device ?? st.cols[0]?.title, unique(st.cols.map(c=>c.title), m?.device)],
     ['problem','Problem',m?.problem||''],
     ['priority','Priority',m?.priority||'Medium',['High','Medium','Low'].map(x=>[x,x])],
+    ['assignee','Assigned to',m?.assignee||''],
     ['due','Due date',m?.due||'']
   ], v=>{
     const link = {st:st.n, row:st.rows.find(r=>r.name===v.loc)?.id, col:st.cols.find(c=>c.title===v.device)?.id};
@@ -247,6 +263,16 @@ const table = id => station().ranges.find(t=>t.id===id);
 const newRrow = t => ({id:uid(), vals:{loc:'New location',out:'4–20 mA',unit:t.rows[0]?.vals.unit||''}});
 
 const ACTIONS = {
+  dashPage(){ view.page='dash'; view.st=null; },
+  prio(id){ view.prio=id; },
+  goto(id){ const [n,r]=id.split('|'); view={page:'stations',st:+n,tab:'devices',row:r,show:'open'}; render(); document.getElementById('detail').scrollIntoView(); return false; },
+  update(){ location.reload(); return false; },
+  themeMenu(){ choose('Theme', [['light','Light'],['dark','Dark'],['system','System (same as the device)']].map(([k,t])=>[(theme===k?'\u2713 ':'')+t, ()=>{ theme=k; try{ localStorage.setItem('foe-theme',k); }catch(e){} applyTheme(); }])); return false; },
+  more(){ choose('More', [
+    ...(db ? [['Save backup', ACTIONS.export]] : []), ['Load backup', ACTIONS.import],
+    ...(db ? [['Export devices to Excel (CSV)', exportChecks], ['Export ranges to Excel (CSV)', exportRanges], ['Export maintenance to Excel (CSV)', exportMaint], ['Print this page', ()=>setTimeout(()=>print(),100)]] : []),
+    ...(installEvent ? [['Install app', ACTIONS.install]] : []), ['Check for updates', ()=>checkVersion().then(()=>{ if(document.getElementById('update').hidden) choose('No newer version found.', []); })]
+  ]); return false; },
   home(){ view.page='stations'; view.st=null; },
   maintPage(){ view.page='maint'; },
   rangesPage(){ view.page='ranges'; view.st = view.st ?? db.stations[0].n; },
@@ -343,17 +369,71 @@ const ACTIONS = {
   },
   addLog(id){ const n=ask('What was done or found?'); if(n){ db.maint.find(m=>m.id===id).log.push([today(),n]); save(); } },
 
-  export(){
-    if(!db) return false;
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
-    a.download='future-of-egypt-backup-'+today()+'.json'; document.body.append(a); a.click(); a.remove();
-    choose('Backup saved as '+a.download+'. Look in your Downloads folder.', []); return false;
-  },
+  export(){ if(db) download('future-of-egypt-backup-'+today()+'.json', JSON.stringify(db), 'application/json'); return false; },
   import(){ document.getElementById('file').click(); return false; },
   openLink(){ const k=keyFrom(document.getElementById('link').value); if(k) loadPrivate(k); else alert('That is not your private link.'); return false; },
-  install(){ installEvent?.prompt(); document.getElementById('install').hidden=true; return false; }
+  install(){ installEvent?.prompt(); installEvent=null; return false; }
 };
+/* ---------- dashboard, search, theme, export ---------- */
+const VERSION = '2.0';
+function rangeFill(list){ let a=0,t=0; list.forEach(s=>s.ranges.forEach(x=>x.rows.forEach(r=>{ t++; if(r.vals.lrv&&r.vals.urv) a++; }))); return [a,t]; }
+const rate = ([a,t]) => t ? Math.round(a/t*100) : 0;
+function renderDash(el){
+  const all = db.stations.reduce((x,s)=>{const [a,t]=progress(s); return [x[0]+a,x[1]+t];},[0,0]);
+  const open = openItems(), late = open.filter(m=>m.due&&m.due<today()), [ra,rt] = rangeFill(db.stations);
+  const devices = {};
+  db.stations.forEach(s=>s.cols.forEach(c=>s.rows.forEach(r=>{ const x=r.cells[c.id]; if(!x) return; const [a,t]=count(x); const d=devices[c.title]||(devices[c.title]=[0,0]); d[0]+=a; d[1]+=t; })));
+  const line = (name,p,extra='') => `<div>${esc(name)} <span class="mute">${p}% (${extra})</span>${pctBar(p)}</div>`;
+  const order = {High:0,Medium:1,Low:2};
+  const urgent = [...open].sort((a,b)=>order[a.priority]-order[b.priority] || (a.due||'9999').localeCompare(b.due||'9999')).slice(0,6);
+  el.innerHTML = `<h2>Dashboard</h2>
+  <div class="tiles">
+    <div class="card"><span class="mute">Installation complete</span><b>${rate(all)}%</b><span class="mute">${all[0]} of ${all[1]} checks</span></div>
+    <div class="card st" data-act="maintPage"><span class="mute">Open maintenance</span><b>${open.length}</b><span class="mute">${open.filter(m=>m.priority==='High').length} high priority</span></div>
+    <div class="card st" data-act="maintPage"><span class="mute">Overdue</span><b${late.length?' style="color:var(--bad)"':''}>${late.length}</b><span class="mute">past the due date</span></div>
+    <div class="card st" data-act="rangesPage"><span class="mute">Ranges filled</span><b>${rate([ra,rt])}%</b><span class="mute">${ra} of ${rt} rows</span></div>
+  </div>
+  <div class="card"><h3>Stations</h3>${db.stations.map(s=>{const p=progress(s); return `<div class="st" data-act="station" data-id="${s.n}">${line(s.name,rate(p),p[0]+' of '+p[1])}</div>`;}).join('')}</div>
+  <div class="card"><h3>Devices (all stations)</h3>${Object.entries(devices).filter(([,v])=>v[1]).map(([n,v])=>line(n,rate(v),v[0]+' of '+v[1])).join('')}</div>
+  <div class="card"><h3>Needs attention</h3>${urgent.map(m=>`<button class="hit" data-act="maintPage"><span class="badge ${esc(m.priority)}">${esc(m.priority)}</span> ${esc(db.stations.find(s=>s.n===m.st)?.name)} · ${esc(m.loc)} · ${esc(m.device)} — ${esc(m.problem)}</button>`).join('')||'<div class="mute">No open maintenance.</div>'}</div>`;
+}
+function searchHits(q){
+  q = q.trim().toLowerCase(); if(q.length<2) return '';
+  const hits = [], has = (...x) => x.join(' ').toLowerCase().includes(q);
+  db.stations.forEach(s=>s.rows.forEach(r=>s.cols.forEach(c=>{ const x=r.cells[c.id]; if(!x||(!x.checks.length&&!x.note)) return;
+    if(has(s.name,r.name,c.title,x.note)) hits.push(`<button class="hit" data-act="goto" data-id="${s.n}|${r.id}"><b>${esc(s.name)} · ${esc(r.name)}</b> · ${esc(c.title)} <span class="mute" dir="auto">${esc(x.note)}</span></button>`); })));
+  return hits.slice(0,30).join('') + `<div class="mute">${hits.length} found${hits.length>30?', showing the first 30':''}.</div>`;
+}
+let theme = 'system';
+try{ theme = localStorage.getItem('foe-theme') || 'system'; }catch(e){}
+function applyTheme(){
+  document.documentElement.dataset.theme = theme;
+  const dark = theme==='dark' || (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#171a21' : '#ffffff';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+applyTheme();
+function download(name, text, type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name; document.body.append(a); a.click(); a.remove();
+  choose('Saved as '+name+'. Look in your Downloads folder.', []);
+}
+// CSV that Excel opens directly (with Arabic text). Text that looks like a formula is kept as text.
+function csv(name, rows){
+  const cell = v => { let s=String(v??''); if(/^[=+@-]/.test(s) && !/^[+-]?[\d.,]+$/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+  download(name+'-'+today()+'.csv', '﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+const exportChecks = () => csv('devices', [['Station','Location','Device','Checks done','Checks total','Not done','Note'], ...db.stations.flatMap(s=>s.rows.flatMap(r=>s.cols.filter(c=>r.cells[c.id]&&(r.cells[c.id].checks.length||r.cells[c.id].note)).map(c=>{ const x=r.cells[c.id], [a,t]=count(x); return [s.name,r.name,c.title,a,t,x.checks.filter(k=>!k[1]).map(k=>k[0]).join('; '),x.note]; })))]);
+const exportRanges = () => csv('ranges', db.stations.flatMap(s=>s.ranges.flatMap(t=>[[s.name,t.title],t.cols.map(c=>c.title),...t.rows.map(r=>t.cols.map(c=>r.vals[c.id])),[]])));
+const exportMaint = () => csv('maintenance', [['No','Station','Location','Device','Problem','Priority','Status','Assigned to','Added','Due','Done %','Updates'], ...db.maint.map(m=>[m.no,db.stations.find(s=>s.n===m.st)?.name,m.loc,m.device,m.problem,m.priority,m.status,m.assignee,m.created,m.due,percent(m),m.log.map(l=>l.join(' ')).join('; ')])]);
+// Shows "Update" when a newer version has been uploaded.
+async function checkVersion(){
+  if(location.protocol!=='https:') return;
+  try{ const r=await fetch('version.txt',{cache:'no-cache'}); if(r.ok) document.getElementById('update').hidden = (await r.text()).trim()===VERSION; }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkVersion(); });
+checkVersion();
+
 function newRow(s,name){
   const like = s.rows.at(-1);
   return {id:uid(), name, cells:Object.fromEntries(s.cols.map(c=>[c.id,{checks:(like?.cells[c.id]?.checks||[]).map(k=>[k[0],0]),note:''}]))};
@@ -398,6 +478,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('input', e=>{
   const d=e.target.dataset;
   if(d.note){ cellOf(station().rows.find(r=>r.id===view.row),d.note).note=e.target.value; save(); }
+  if(e.target.id==='search') document.getElementById('hits').innerHTML=searchHits(e.target.value);
   if(d.rnotes){ station().rangeNotes=e.target.value; save(); }
   if(d.range){ const [t,r,c]=d.range.split('|'); table(t).rows.find(x=>x.id===r).vals[c]=e.target.value; save(); }
 });
@@ -443,7 +524,7 @@ async function loadPrivate(k){
 const openFromAddress = () => { const k=keyFrom(location.hash); if(k) loadPrivate(k); };
 addEventListener('hashchange', openFromAddress);
 let installEvent;
-addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvent=e; document.getElementById('install').hidden=false; });
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvent=e; });
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 openFromAddress();
