@@ -117,6 +117,7 @@ const openItems = () => db.maint.filter(m=>m.status!=='Done');
 function render(){
   const y = scrollY;
   const nav = document.getElementById('nav');
+  document.querySelector('[data-act=export]').hidden = !db; // nothing to save until data is loaded
   if(!db){
     nav.innerHTML='';
     app.innerHTML = `<div class="card"><h3>Load your station data</h3><p>This phone has no station data yet. On your computer press <b>Save backup</b>, send that file to this phone, then load it here.</p><button class="primary" data-act="import">Load backup</button></div>`;
@@ -205,7 +206,7 @@ function form(title, fields, done){
   menu.showModal();
 }
 function choose(title, items){
-  menu.innerHTML = `<h3>${esc(title)}</h3>${items.map((x,i)=>`<button data-i="${i}" class="${x[2]||''}">${esc(x[0])}</button>`).join('')}<button data-i="-1">Cancel</button>`;
+  menu.innerHTML = `<h3>${esc(title)}</h3>${items.map((x,i)=>`<button data-i="${i}" class="${x[2]||''}">${esc(x[0])}</button>`).join('')}<button data-i="-1">${items.length?'Cancel':'OK'}</button>`;
   menu.onclick = e => { const b=e.target.closest('[data-i]'); if(!b) return; menu.onclick=null; menu.close(); const x=items[+b.dataset.i]; if(x) x[1](); };
   menu.showModal();
 }
@@ -346,7 +347,8 @@ const ACTIONS = {
     if(!db) return false;
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
-    a.download='future-of-egypt-backup-'+today()+'.json'; a.click(); return false;
+    a.download='future-of-egypt-backup-'+today()+'.json'; document.body.append(a); a.click(); a.remove();
+    choose('Backup saved as '+a.download+'. Look in your Downloads folder.', []); return false;
   },
   import(){ document.getElementById('file').click(); return false; },
   install(){ installEvent?.prompt(); document.getElementById('install').hidden=true; return false; }
