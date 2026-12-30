@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Future of Egypt – Stations</title>
+<meta name="theme-color" content="#0b6e8f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FoE Stations">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17222d;--mute:#5d6b78;--line:#d8dee4;--acc:#0b6e8f;--ok:#1d7a46;--warn:#a15c00;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1;min-width:180px;cursor:pointer}
+header button{color:var(--ink)}
+nav{display:flex;gap:8px;max-width:1000px;margin:12px auto 0;padding:0 12px}
+nav button{flex:1}
+main{max-width:1000px;margin:0 auto;padding:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.on,button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.link{border:0;background:none;padding:2px 4px;font-weight:600;text-align:left}
+button.danger{color:var(--bad)}
+[hidden]{display:none!important}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:#fff;width:100%}
+input[type=checkbox]{width:20px;height:20px;margin:0 8px 0 0;flex:none;accent-color:var(--ok)}
+input[type=range]{padding:0;accent-color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.grid .card{margin:0}
+.st{cursor:pointer}.st:hover{border-color:var(--acc)}
+h2{margin:6px 0 2px;font-size:20px}h3{margin:0 0 8px;font-size:16px}
+.mute{color:var(--mute);font-size:13px}
+.bar{height:8px;background:#e6ebef;border-radius:4px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ok)}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:5px;text-align:left;white-space:nowrap}
+th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:1}
+td input{min-width:90px}
+.cell{cursor:pointer;text-align:center;border-radius:6px}
+.full{background:#dcf1e4;color:var(--ok)}.part{background:#fdeed3;color:var(--warn)}.none{background:#eef1f4;color:var(--mute)}
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.dev{border:1px solid var(--line);border-radius:10px;padding:10px}
+.line{display:flex;align-items:center;gap:6px;padding:3px 0}
+.line label{display:flex;align-items:center;flex:1}
+.dev textarea{margin:6px 0;min-height:40px;resize:vertical}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.badge{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;background:#eef1f4}
+.High{background:#fbe0de;color:var(--bad)}.Medium{background:#fdeed3;color:var(--warn)}
+dialog{border:0;border-radius:12px;padding:14px;width:min(360px,92vw);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0006}
+dialog button{display:block;width:100%;margin-top:8px}
+@media print{header button,nav,.tabs,.noprint{display:none}body{background:#fff}input,select{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-act="home">Future of Egypt – Instrumentation</h1>
+  <button id="install" data-act="install" hidden>Install app</button>
+  <button data-act="export">Save backup</button>
+  <button data-act="import">Load backup</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<dialog id="menu"></dialog>
+<script>
+const SEED = /*SEED*/null;
+const TYPES = {B:'Flowmeter',C:'Level switch (NES)',D:'Ultrasonic level (NUS)',E:'Level display (APAR)',F:'Pressure gauge (MAN)',G:'Pressure transmitter (APC-2000)'};
+const SIGNALS = {D:['Ultrasonic level transmitter (NUS)','m'],E:['Level display (APAR)','m'],B:['Flowmeter','m³/h'],G:['Pressure transmitter (APC-2000)','bar']};
+const KEY = 'foe-stations-v2', OLD_KEY = 'foe-stations-v1';
+const FIXED = ['loc'];
+const STATUSES = ['Open','In progress','Waiting parts','Done'];
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+const today = () => new Date().toLocaleDateString('en-CA');
+
+// Builds the editable data from the Excel data, keeping anything typed in the first version.
+function fromSeed(seed, old){
+  old = {checks:{},notes:{},ranges:{},...old};
+  const stations = seed.map(s=>{
+    const rows = s.blocks.map((bl,b)=>({id:'r'+b, name:bl.name, cells:Object.fromEntries(bl.devices.map(d=>{
+      const key = s.n+'|'+b+'|'+d.k;
+      return [d.k,{checks:d.checks.map((c,i)=>[c[0], old.checks[key+'|'+i] ?? c[1]]), note:old.notes[key] ?? d.note}];
+    }))}));
+    const ranges = Object.entries(SIGNALS).map(([k,[title,unit]])=>({id:k,title,
+      cols:[['loc','Location'],['out','Output'],['lrv','LRV (4 mA)'],['urv','URV (20 mA)'],['unit','Unit'],['note','Note']].map(([id,title])=>({id,title})),
+      rows:rows.map((r,b)=>({r,b})).filter(({r})=>r.cells[k]?.checks.length).map(({r,b})=>{
+        const o = old.ranges[s.n+'|'+b+'|'+k] || {};
+        return {id:uid(), ref:r.id, vals:{loc:r.name,out:'4–20 mA',lrv:o.lrv||'',urv:o.urv||'',unit:o.unit??unit,note:o.note||''}};
+      })})).filter(t=>t.rows.length);
+    return {n:s.n, name:'Station '+s.n, contractor:s.contractor, pumps:s.pumps, visit:s.visit, cols:Object.entries(TYPES).map(([id,title])=>({id,title})), rows, ranges};
+  });
+  return {v:2, stations, maint:[], next:1};
+}
+
+let db = read(KEY);
+if(!db && SEED){ db = fromSeed(SEED, read(OLD_KEY)); save(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('Could not save on this device. Use "Save backup".'); } }
+
+let view = {page:'stations', st:null, tab:'devices', row:null, show:'open'};
+const app = document.getElementById('app'), menu = document.getElementById('menu');
+const station = () => db.stations.find(s=>s.n===view.st);
+const count = c => [c.checks.filter(x=>x[1]).length, c.checks.length];
+function progress(s){ let a=0,t=0; s.rows.forEach(r=>s.cols.forEach(c=>{const x=r.cells[c.id]; if(x){const [p,q]=count(x);a+=p;t+=q;}})); return [a,t]; }
+const pctBar = p => `<div class="bar"><i style="width:${p}%"></i></div>`;
+const bar = ([a,t]) => { const p=t?Math.round(a/t*100):0; return pctBar(p)+`<div class="mute">${p}% complete (${a} of ${t} checks)</div>`; };
+const percent = m => m.status==='Done' ? 100 : m.tasks.length ? Math.round(m.tasks.filter(t=>t[1]).length/m.tasks.length*100) : m.percent;
+const openItems = () => db.maint.filter(m=>m.status!=='Done');
+
+function render(){
+  const y = scrollY;
+  const nav = document.getElementById('nav');
+  if(!db){
+    nav.innerHTML='';
+    app.innerHTML = `<div class="card"><h3>Load your station data</h3><p>This phone has no station data yet. On your computer press <b>Save backup</b>, send that file to this phone, then load it here.</p><button class="primary" data-act="import">Load backup</button></div>`;
+    return;
+  }
+  nav.innerHTML = `<button data-act="home" class="${view.page==='stations'?'on':''}">Stations</button><button data-act="rangesPage" class="${view.page==='ranges'?'on':''}">Ranges</button><button data-act="maintPage" class="${view.page==='maint'?'on':''}">Maintenance (${openItems().length} open)</button>`;
+  if(view.page==='maint') renderMaint(app, null);
+  else if(view.page==='ranges'){
+    const s = station();
+    app.innerHTML = `<div class="tabs">${db.stations.map(x=>`<button data-act="rangeStation" data-id="${x.n}" class="${x.n===s.n?'on':''}">${esc(x.name)}</button>`).join('')}</div><h2>${esc(s.name)} – Ranges (4–20 mA)</h2><div id="body"></div>`;
+    renderRanges(document.getElementById('body'), s);
+  }
+  else if(view.st===null){
+    app.innerHTML = `<div class="grid">${db.stations.map(s=>{ const m=openItems().filter(x=>x.st===s.n).length; return `<div class="card st" data-act="station" data-id="${s.n}"><h2>${esc(s.name)}</h2><div class="mute">${esc(s.contractor)} · ${esc(s.pumps)} pumps</div>${bar(progress(s))}${m?`<div class="badge High">${m} need maintenance</div>`:''}</div>`; }).join('')}</div>`;
+  } else {
+    const s = station();
+    const tabs = [['devices','Devices'],['maint','Maintenance'],['calc','Calculator']];
+    app.innerHTML = `<button data-act="home">← All stations</button> <button data-act="editStation">Edit station</button>
+      <h2>${esc(s.name)}</h2><div class="mute">${esc(s.contractor)} · ${esc(s.pumps)} pumps</div>
+      ${s.visit?`<div class="mute" dir="auto">${esc(s.visit)}</div>`:''}
+      <div class="tabs">${tabs.map(([k,t])=>`<button data-act="tab" data-id="${k}" class="${view.tab===k?'on':''}">${t}</button>`).join('')}</div><div id="body"></div>`;
+    const el = document.getElementById('body');
+    ({devices:renderDevices, calc:renderCalc, maint:e=>renderMaint(e,s)})[view.tab](el, s);
+  }
+  scrollTo(0,y);
+}
+
+/* ---------- devices ---------- */
+function renderDevices(el, s){
+  if(!s.rows.some(r=>r.id===view.row)) view.row = s.rows[0]?.id;
+  const rows = s.rows.map(r=>`<tr><td><button class="link" data-act="rowMenu" data-id="${r.id}">${esc(r.name)} ⋮</button></td>${s.cols.map(c=>{
+    const x=r.cells[c.id], m=openItems().some(i=>i.st===s.n&&i.row===r.id&&i.col===c.id)?' 🔧':'';
+    if(!x || (!x.checks.length && !x.note)) return `<td class="cell mute" data-act="openRow" data-id="${r.id}">—${m}</td>`;
+    const [a,t]=count(x);
+    return `<td class="cell ${t&&a===t?'full':a?'part':'none'}" data-act="openRow" data-id="${r.id}">${a}/${t}${x.note?' ✎':''}${m}</td>`;
+  }).join('')}</tr>`).join('');
+  const r = s.rows.find(x=>x.id===view.row);
+  el.innerHTML = `<div class="card">${bar(progress(s))}<div class="scroll"><table><tr><th>Location</th>${s.cols.map(c=>`<th><button class="link" data-act="colMenu" data-id="${c.id}">${esc(c.title)} ⋮</button></th>`).join('')}</tr>${rows}</table></div>
+    <div class="tabs"><button data-act="addRow">+ Row</button><button data-act="addCol">+ Column</button></div>
+    <div class="mute">Tap a ⋮ name to edit, insert, move or delete. ✎ note · 🔧 open maintenance.</div></div>
+  ${r?`<div class="card" id="detail"><h3>${esc(r.name)}</h3><div class="devs">${s.cols.map(c=>{ const x=r.cells[c.id]||{checks:[],note:''}; return `<div class="dev"><h3>${esc(c.title)}</h3>
+    ${x.checks.map((k,i)=>`<div class="line"><label><input type="checkbox" data-check="${c.id}|${i}" ${k[1]?'checked':''}>${esc(k[0])}</label><button class="link" data-act="checkMenu" data-id="${c.id}|${i}" aria-label="Edit item">⋮</button></div>`).join('')}
+    <textarea dir="auto" data-note="${c.id}" placeholder="Note">${esc(x.note)}</textarea>
+    <button data-act="addCheck" data-id="${c.id}">+ Check item</button> <button data-act="newMaint" data-id="${c.id}">🔧 Needs maintenance</button></div>`; }).join('')}</div></div>`:''}`;
+}
+const cellOf = (r,col) => r.cells[col] || (r.cells[col]={checks:[],note:''});
+
+/* ---------- ranges ---------- */
+function renderRanges(el, s){
+  el.innerHTML = `<div class="card mute">LRV is the value at 4 mA and URV is the value at 20 mA. Tap a name with ⋮ to edit, insert, move or delete.</div>` +
+  s.ranges.map(t=>`<div class="card"><h3>${esc(t.title)}</h3><div class="scroll"><table><tr>${t.cols.map(c=>`<th><button class="link" data-act="rcolMenu" data-id="${t.id}|${c.id}">${esc(c.title)} ⋮</button></th>`).join('')}<th></th></tr>
+    ${t.rows.map(r=>`<tr>${t.cols.map(c=>`<td><input dir="auto" ${c.id==='lrv'||c.id==='urv'?'inputmode="decimal"':''} aria-label="${esc(c.title)}" data-range="${t.id}|${r.id}|${c.id}" value="${esc(r.vals[c.id])}"></td>`).join('')}<td><button class="link" data-act="rrowMenu" data-id="${t.id}|${r.id}" aria-label="Edit row">⋮</button></td></tr>`).join('')}</table></div>
+    <div class="tabs"><button data-act="addRrow" data-id="${t.id}">+ Row</button><button data-act="addRcol" data-id="${t.id}">+ Column</button>${t.rows.length>1&&t.cols.some(c=>c.id==='lrv')?`<button data-act="copy" data-id="${t.id}">Copy first row to all</button>`:''}<button data-act="tableMenu" data-id="${t.id}">Table ⋮</button></div></div>`).join('') +
+  `<button data-act="addTable">+ Range table</button>
+  <div class="card" style="margin-top:12px"><h3>Station range notes</h3><textarea dir="auto" rows="4" data-rnotes="1" placeholder="Anything else about this station's ranges">${esc(s.rangeNotes)}</textarea></div>`;
+}
+
+/* ---------- maintenance ---------- */
+function renderMaint(el, s){
+  const all = db.maint.filter(m=>!s || m.st===s.n);
+  const done = all.filter(m=>m.status==='Done').length;
+  const list = all.filter(m=>view.show==='all' || (view.show==='done') === (m.status==='Done'));
+  const avg = all.length ? Math.round(all.reduce((a,m)=>a+percent(m),0)/all.length) : 0;
+  el.innerHTML = `<div class="card"><h3>Maintenance progress</h3>${pctBar(avg)}<div class="mute">${avg}% overall · ${all.length-done} open · ${done} done</div>
+    <div class="tabs">${[['open','Open'],['done','Done'],['all','All']].map(([k,t])=>`<button data-act="show" data-id="${k}" class="${view.show===k?'on':''}">${t}</button>`).join('')}<button class="primary" data-act="newMaint">+ Add device for maintenance</button></div></div>
+  ${list.map(m=>{ const p=percent(m), st=db.stations.find(x=>x.n===m.st); return `<div class="card">
+    <h3>#${m.no} · ${esc(st?.name)} · ${esc(m.loc)} · ${esc(m.device)}</h3>
+    <div dir="auto">${esc(m.problem)}</div>
+    <div><span class="badge ${esc(m.priority)}">${esc(m.priority)} priority</span> <span class="mute">Added ${esc(m.created)}${m.due?' · Due '+esc(m.due):''}${m.status!=='Done'&&m.due&&m.due<today()?' · <b style="color:var(--bad)">Overdue</b>':''}</span></div>
+    ${pctBar(p)}<div class="mute">${p}% done</div>
+    <div class="calc"><label>Status<select data-status="${m.id}">${STATUSES.map(x=>`<option ${x===m.status?'selected':''}>${x}</option>`).join('')}</select></label>
+      ${!m.tasks.length&&m.status!=='Done'?`<label>Progress<input type="range" min="0" max="100" step="5" value="${m.percent}" data-percent="${m.id}"></label>`:''}</div>
+    ${m.tasks.map((t,i)=>`<div class="line"><label><input type="checkbox" data-task="${m.id}|${i}" ${t[1]?'checked':''}><span dir="auto">${esc(t[0])}</span></label><button class="link" data-act="taskMenu" data-id="${m.id}|${i}" aria-label="Edit step">⋮</button></div>`).join('')}
+    ${m.log.map(l=>`<div class="mute" dir="auto">${esc(l[0])} — ${esc(l[1])}</div>`).join('')}
+    <div class="tabs"><button data-act="addTask" data-id="${m.id}">+ Step</button><button data-act="addLog" data-id="${m.id}">+ Update</button><button data-act="editMaint" data-id="${m.id}">Edit</button><button class="danger" data-act="delMaint" data-id="${m.id}">Delete</button></div></div>`; }).join('') || `<div class="card mute">Nothing here.</div>`}`;
+}
+
+// A small form in the dialog. fields: [name, label, value, options?]
+function form(title, fields, done){
+  menu.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${fields.map(([n,l,v,o])=>`<label>${esc(l)}${o?`<select name="${n}">${o.map(([val,text])=>`<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(text)}</option>`).join('')}</select>`:`<input dir="auto" name="${n}" value="${esc(v)}" ${n==='due'?'type="date"':''}>`}</label>`).join('')}<button class="primary" value="ok">Save</button><button value="cancel" formnovalidate>Cancel</button></form>`;
+  menu.onclose = null; menu.returnValue = '';
+  menu.querySelector('form').onsubmit = e => {
+    if(e.submitter?.value!=='ok') return;
+    done(Object.fromEntries(new FormData(e.target))); save(); setTimeout(render);
+  };
+  menu.showModal();
+}
+function choose(title, items){
+  menu.innerHTML = `<h3>${esc(title)}</h3>${items.map((x,i)=>`<button data-i="${i}" class="${x[2]||''}">${esc(x[0])}</button>`).join('')}<button data-i="-1">Cancel</button>`;
+  menu.onclick = e => { const b=e.target.closest('[data-i]'); if(!b) return; menu.onclick=null; menu.close(); const x=items[+b.dataset.i]; if(x) x[1](); };
+  menu.showModal();
+}
+const commit = () => { save(); render(); };
+const ask = (label, value='') => { const v=prompt(label, value); return v===null ? null : v.trim(); };
+
+// Shared menu for anything kept in a list: edit, insert, move, delete.
+function listMenu(title, list, i, {rename, make, remove, words=['above','below']}){
+  const insert = at => { const x=make(); if(x){ list.splice(at,0,x); commit(); } };
+  const move = d => { const j=i+d; if(j<0||j>=list.length) return; [list[i],list[j]]=[list[j],list[i]]; commit(); };
+  choose(title, [
+    ['Edit name', ()=>{ rename(); }],
+    ...(make ? [[`Insert ${words[0]}`, ()=>insert(i)], [`Insert ${words[1]}`, ()=>insert(i+1)]] : []),
+    [`Move ${words[0]==='left'?'left':'up'}`, ()=>move(-1)], [`Move ${words[0]==='left'?'right':'down'}`, ()=>move(1)],
+    ...(remove ? [['Delete', remove, 'danger']] : [])
+  ]);
+}
+
+function maintForm(m, pre={}){
+  const s = db.stations.find(x=>x.n===(m?.st ?? pre.st ?? view.st)) || db.stations[0];
+  const pickStation = () => form('Which station?', [['st','Station',s.n,db.stations.map(x=>[x.n,x.name])]], v=>setTimeout(()=>details(db.stations.find(x=>x.n===+v.st))));
+  const details = st => form(m?'Edit maintenance':'Device needs maintenance – '+st.name, [
+    ['loc','Location',m?.loc ?? pre.loc ?? st.rows[0]?.name, unique(st.rows.map(r=>r.name), m?.loc)],
+    ['device','Device',m?.device ?? pre.device ?? st.cols[0]?.title, unique(st.cols.map(c=>c.title), m?.device)],
+    ['problem','Problem',m?.problem||''],
+    ['priority','Priority',m?.priority||'Medium',['High','Medium','Low'].map(x=>[x,x])],
+    ['due','Due date',m?.due||'']
+  ], v=>{
+    const link = {st:st.n, row:st.rows.find(r=>r.name===v.loc)?.id, col:st.cols.find(c=>c.title===v.device)?.id};
+    if(m) Object.assign(m,v,link);
+    else db.maint.unshift({id:uid(), no:db.next++, ...v, ...link, status:'Open', percent:0, tasks:[], log:[], created:today()});
+  });
+  if(m || pre.st!==undefined || view.st!==null && view.page==='stations') details(s); else pickStation();
+}
+const unique = (names, keep) => [...new Set([...names, ...(keep?[keep]:[])])].map(x=>[x,x]);
+
+const table = id => station().ranges.find(t=>t.id===id);
+const newRrow = t => ({id:uid(), vals:{loc:'New location',out:'4–20 mA',unit:t.rows[0]?.vals.unit||''}});
+
+const ACTIONS = {
+  home(){ view.page='stations'; view.st=null; },
+  maintPage(){ view.page='maint'; },
+  rangesPage(){ view.page='ranges'; view.st = view.st ?? db.stations[0].n; },
+  rangeStation(id){ view.st=+id; },
+  station(id){ view.st=+id; view.tab='devices'; view.row=null; scrollTo(0,0); },
+  tab(id){ view.tab=id; },
+  show(id){ view.show=id; },
+  openRow(id){ view.row=id; render(); document.getElementById('detail').scrollIntoView(); return false; },
+  editStation(){ const s=station(); form('Edit station', [['name','Name',s.name],['contractor','Contractor',s.contractor],['pumps','Number of pumps',s.pumps],['visit','Visit note',s.visit]], v=>Object.assign(s,v)); return false; },
+
+  addRow(){ const s=station(), name=ask('Name of the new row'); if(name){ s.rows.push(newRow(s,name)); view.row=s.rows.at(-1).id; save(); } },
+  rowMenu(id){
+    const s=station(), i=s.rows.findIndex(r=>r.id===id), r=s.rows[i];
+    listMenu(r.name, s.rows, i, {
+      rename(){ const n=ask('Row name', r.name); if(!n) return; r.name=n; s.ranges.forEach(t=>t.rows.forEach(x=>{ if(x.ref===r.id) x.vals.loc=n; })); db.maint.forEach(m=>{ if(m.st===s.n&&m.row===r.id) m.loc=n; }); commit(); },
+      make(){ const n=ask('Name of the new row'); return n ? newRow(s,n) : null; },
+      remove(){ if(!confirm(`Delete "${r.name}" with its checks, notes and range rows?`)) return; s.rows.splice(i,1); s.ranges.forEach(t=>t.rows=t.rows.filter(x=>x.ref!==r.id)); commit(); }
+    });
+    return false;
+  },
+  addCol(){ const s=station(), c=newCol(s); if(c){ s.cols.push(c); save(); } },
+  colMenu(id){
+    const s=station(), i=s.cols.findIndex(c=>c.id===id), c=s.cols[i];
+    listMenu(c.title, s.cols, i, {words:['left','right'],
+      rename(){ const n=ask('Column name', c.title); if(!n) return; c.title=n; db.maint.forEach(m=>{ if(m.st===s.n&&m.col===c.id) m.device=n; }); commit(); },
+      make(){ return newCol(s); },
+      remove(){ if(!confirm(`Delete the column "${c.title}" with its checks and notes?`)) return; s.cols.splice(i,1); s.rows.forEach(r=>delete r.cells[c.id]); commit(); }
+    });
+    return false;
+  },
+  addCheck(col){ const n=ask('New check item'); if(n){ cellOf(station().rows.find(r=>r.id===view.row),col).checks.push([n,0]); save(); } },
+  checkMenu(id){
+    const [col,i]=id.split('|'), list=station().rows.find(r=>r.id===view.row).cells[col].checks;
+    listMenu(list[+i][0], list, +i, {
+      rename(){ const n=ask('Check item', list[+i][0]); if(n){ list[+i][0]=n; commit(); } },
+      make(){ const n=ask('New check item'); return n ? [n,0] : null; },
+      remove(){ if(confirm('Delete this check item?')){ list.splice(+i,1); commit(); } }
+    });
+    return false;
+  },
+
+  addRrow(id){ const t=table(id); t.rows.push(newRrow(t)); save(); },
+  addRcol(id){ const n=ask('Name of the new column'); if(n){ table(id).cols.push({id:uid(),title:n}); save(); } },
+  rrowMenu(id){
+    const [tid,rid]=id.split('|'), t=table(tid), i=t.rows.findIndex(r=>r.id===rid), r=t.rows[i];
+    listMenu(r.vals.loc||'Row', t.rows, i, {
+      rename(){ const n=ask('Location', r.vals.loc); if(n){ r.vals.loc=n; commit(); } },
+      make(){ return newRrow(t); },
+      remove(){ if(confirm(`Delete the range row "${r.vals.loc}"?`)){ t.rows.splice(i,1); commit(); } }
+    });
+    return false;
+  },
+  rcolMenu(id){
+    const [tid,cid]=id.split('|'), t=table(tid), i=t.cols.findIndex(c=>c.id===cid), c=t.cols[i];
+    listMenu(c.title, t.cols, i, {words:['left','right'],
+      rename(){ const n=ask('Column name', c.title); if(n){ c.title=n; commit(); } },
+      make(){ const n=ask('Name of the new column'); return n ? {id:uid(),title:n} : null; },
+      remove: FIXED.includes(c.id) ? null : ()=>{ if(confirm(`Delete the column "${c.title}" and what is in it?`+(['lrv','urv'].includes(c.id)?' The calculator will stop using this table.':''))){ t.cols.splice(i,1); t.rows.forEach(r=>delete r.vals[c.id]); commit(); } }
+    });
+    return false;
+  },
+  addTable(){ const s=station(), n=ask('Name of the new range table'); if(!n) return;
+    const cols=[['loc','Location'],['out','Output'],['lrv','LRV (4 mA)'],['urv','URV (20 mA)'],['unit','Unit'],['note','Note']].map(([id,title])=>({id,title}));
+    const t={id:uid(),title:n,cols,rows:[]}; t.rows.push(newRrow(t)); s.ranges.push(t); save(); },
+  tableMenu(id){
+    const s=station(), i=s.ranges.findIndex(t=>t.id===id), t=s.ranges[i];
+    listMenu(t.title, s.ranges, i, {
+      rename(){ const n=ask('Table name', t.title); if(n){ t.title=n; commit(); } },
+      remove(){ if(confirm(`Delete the whole table "${t.title}"?`)){ s.ranges.splice(i,1); commit(); } }
+    });
+    return false;
+  },
+  copy(id){
+    const t=table(id), f=t.rows[0].vals;
+    if(!confirm(`Copy LRV, URV and unit from the first row to all ${t.rows.length} rows? Their current values will be replaced.`)) return;
+    t.rows.forEach(r=>Object.assign(r.vals,{lrv:f.lrv||'',urv:f.urv||'',unit:f.unit||''})); save();
+  },
+
+  newMaint(col){
+    if(col){ const s=station(); maintForm(null,{st:s.n, loc:s.rows.find(r=>r.id===view.row).name, device:s.cols.find(c=>c.id===col).title}); }
+    else maintForm(null);
+    return false;
+  },
+  editMaint(id){ maintForm(db.maint.find(m=>m.id===id)); return false; },
+  delMaint(id){ if(confirm('Delete this maintenance item?')){ db.maint=db.maint.filter(m=>m.id!==id); save(); } },
+  addTask(id){ const n=ask('Maintenance step'); if(n){ db.maint.find(m=>m.id===id).tasks.push([n,0]); save(); } },
+  taskMenu(id){
+    const [mid,i]=id.split('|'), list=db.maint.find(m=>m.id===mid).tasks;
+    listMenu(list[+i][0], list, +i, {
+      rename(){ const n=ask('Step', list[+i][0]); if(n){ list[+i][0]=n; commit(); } },
+      remove(){ if(confirm('Delete this step?')){ list.splice(+i,1); commit(); } }
+    });
+    return false;
+  },
+  addLog(id){ const n=ask('What was done or found?'); if(n){ db.maint.find(m=>m.id===id).log.push([today(),n]); save(); } },
+
+  export(){
+    if(!db) return false;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+    a.download='future-of-egypt-backup-'+today()+'.json'; a.click(); return false;
+  },
+  import(){ document.getElementById('file').click(); return false; },
+  install(){ installEvent?.prompt(); document.getElementById('install').hidden=true; return false; }
+};
+function newRow(s,name){
+  const like = s.rows.at(-1);
+  return {id:uid(), name, cells:Object.fromEntries(s.cols.map(c=>[c.id,{checks:(like?.cells[c.id]?.checks||[]).map(k=>[k[0],0]),note:''}]))};
+}
+function newCol(s){
+  const title=ask('Name of the new column (device)'); if(!title) return null;
+  const items=(ask('Check items for it, separated by commas','Device installed, PLC wiring')||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const id=uid(); s.rows.forEach(r=>r.cells[id]={checks:items.map(x=>[x,0]),note:''});
+  return {id,title};
+}
+
+function renderCalc(el, s){
+  const num = v => { const t=String(v??'').trim().replace(',','.'); return t===''?NaN:Number(t); };
+  const fmt = v => Number.isFinite(v) ? String(Math.round(v*1000)/1000) : '';
+  const saved = [];
+  s.ranges.forEach(t=>t.rows.forEach(r=>{ if(Number.isFinite(num(r.vals.lrv))&&Number.isFinite(num(r.vals.urv))) saved.push({label:(r.vals.loc||'Row')+' – '+t.title,...r.vals}); }));
+  el.innerHTML = `<div class="card"><h3>4–20 mA calculator (linear)</h3>
+  <div class="calc"><label style="grid-column:1/-1">Saved range<select id="pick"><option value="">Enter manually</option>${saved.map((r,i)=>`<option value="${i}">${esc(r.label)}: ${esc(r.lrv)} to ${esc(r.urv)} ${esc(r.unit)}</option>`).join('')}</select></label>
+  <label>LRV (4 mA)<input id="lrv" inputmode="decimal"></label><label>URV (20 mA)<input id="urv" inputmode="decimal"></label><label>Unit<input id="unit"></label></div>
+  <div class="calc"><label>mA<input id="ma" inputmode="decimal"></label><label>Value<input id="val" inputmode="decimal"></label><label>Percent<input id="pct" inputmode="decimal"></label></div><div id="msg" class="mute"></div></div>`;
+  const q = x => el.querySelector('#'+x);
+  let last = 'ma';
+  function calc(){
+    const lo=num(q('lrv').value), hi=num(q('urv').value), v=num(q(last).value);
+    let p=NaN;
+    if(last==='ma') p=(v-4)/16; else if(last==='pct') p=v/100; else if(hi!==lo) p=(v-lo)/(hi-lo);
+    const ma=4+16*p;
+    if(last!=='ma') q('ma').value=fmt(ma);
+    if(last!=='pct') q('pct').value=fmt(p*100);
+    if(last!=='val') q('val').value=fmt(lo+p*(hi-lo));
+    q('msg').textContent = !Number.isFinite(lo)||!Number.isFinite(hi) ? 'Enter LRV and URV to convert to a value.' : lo===hi ? 'LRV and URV must be different.' : (ma<4||ma>20) ? 'Outside the 4–20 mA range: check the signal and the range.' : '';
+  }
+  el.firstElementChild.addEventListener('input', e=>{ if(['ma','val','pct'].includes(e.target.id)) last=e.target.id; if(e.target.id!=='pick') calc(); });
+  q('pick').onchange = e => { const r=saved[e.target.value]; if(!r) return; q('lrv').value=r.lrv; q('urv').value=r.urv; q('unit').value=r.unit||''; calc(); };
+  calc();
+}
+
+document.addEventListener('click', e=>{
+  const t=e.target.closest('[data-act]'); if(!t) return;
+  if(ACTIONS[t.dataset.act](t.dataset.id)!==false) render();
+});
+document.addEventListener('input', e=>{
+  const d=e.target.dataset;
+  if(d.note){ cellOf(station().rows.find(r=>r.id===view.row),d.note).note=e.target.value; save(); }
+  if(d.rnotes){ station().rangeNotes=e.target.value; save(); }
+  if(d.range){ const [t,r,c]=d.range.split('|'); table(t).rows.find(x=>x.id===r).vals[c]=e.target.value; save(); }
+});
+document.addEventListener('change', e=>{
+  const d=e.target.dataset, v=e.target.value, item=id=>db.maint.find(m=>m.id===id);
+  if(d.check){ const [c,i]=d.check.split('|'); station().rows.find(r=>r.id===view.row).cells[c].checks[+i][1]=e.target.checked?1:0; }
+  else if(d.task){ const [m,i]=d.task.split('|'); const x=item(m); x.tasks[+i][1]=e.target.checked?1:0; if(x.status==='Open') x.status='In progress'; if(x.status==='Done'&&!e.target.checked) x.status='In progress'; }
+  else if(d.status){ const x=item(d.status); x.status=v; if(v==='Done') x.tasks.forEach(t=>t[1]=1); x.log.push([today(),'Status: '+v]); }
+  else if(d.percent){ const x=item(d.percent); x.percent=+v; if(x.status==='Open'&&+v>0) x.status='In progress'; }
+  else return;
+  commit();
+});
+document.getElementById('file').onchange = async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    let o=JSON.parse(await f.text());
+    if(o.checks&&o.notes&&o.ranges&&SEED) o=fromSeed(SEED,o);   // backup from the first version
+    if(o.v!==2||!Array.isArray(o.stations)||!Array.isArray(o.maint)) throw 0;
+    if(db&&!confirm('Replace the data on this device with the backup?')) return;
+    db=o; view={page:'stations',st:null,tab:'devices',row:null,show:'open'}; commit();
+  }catch(x){ alert('This is not a backup file from this app.'); }
+};
+let installEvent;
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvent=e; document.getElementById('install').hidden=false; });
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
