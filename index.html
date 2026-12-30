@@ -63,7 +63,7 @@ dialog button{display:block;width:100%;margin-top:8px}
   <button id="install" data-act="install" hidden>Install app</button>
   <button data-act="export">Save backup</button>
   <button data-act="import">Load backup</button>
-  <input type="file" id="file" accept=".json,application/json" hidden>
+  <input type="file" id="file" hidden>
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
@@ -120,7 +120,7 @@ function render(){
   document.querySelector('[data-act=export]').hidden = !db; // nothing to save until data is loaded
   if(!db){
     nav.innerHTML='';
-    app.innerHTML = `<div class="card"><h3>Load your station data</h3><p>This phone has no station data yet. On your computer press <b>Save backup</b>, send that file to this phone, then load it here.</p><button class="primary" data-act="import">Load backup</button></div>`;
+    app.innerHTML = `<div class="card"><h3>Load your station data</h3><p>This phone has no station data yet. Open your private link on this phone, or paste it here.</p><input id="link" placeholder="Paste your private link" autocomplete="off"><p><button class="primary" data-act="openLink">Open link</button> <button data-act="import">Load backup</button></p></div>`;
     return;
   }
   nav.innerHTML = `<button data-act="home" class="${view.page==='stations'?'on':''}">Stations</button><button data-act="rangesPage" class="${view.page==='ranges'?'on':''}">Ranges</button><button data-act="maintPage" class="${view.page==='maint'?'on':''}">Maintenance (${openItems().length} open)</button>`;
@@ -351,6 +351,7 @@ const ACTIONS = {
     choose('Backup saved as '+a.download+'. Look in your Downloads folder.', []); return false;
   },
   import(){ document.getElementById('file').click(); return false; },
+  openLink(){ const k=keyFrom(document.getElementById('link').value); if(k) loadPrivate(k); else alert('That is not your private link.'); return false; },
   install(){ installEvent?.prompt(); document.getElementById('install').hidden=true; return false; }
 };
 function newRow(s,name){
@@ -419,10 +420,33 @@ document.getElementById('file').onchange = async e=>{
     db=o; view={page:'stations',st:null,tab:'devices',row:null,show:'open'}; commit();
   }catch(x){ alert('This is not a backup file from this app.'); }
 };
+// Private link: data.bin is encrypted (16-byte IV + AES-256-CBC); the key is only in the link, after "#k=".
+const keyFrom = text => (String(text).match(/#k=([A-Za-z0-9_-]{43})/)||[])[1];
+async function loadPrivate(k){
+  try{
+    const res = await fetch('data.bin', {cache:'no-cache'});
+    if(!res.ok) throw 0;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const raw = Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-CBC', false, ['decrypt']);
+    const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC', iv:bytes.slice(0,16)}, key, bytes.slice(16))));
+    if(o.v!==2||!Array.isArray(o.stations)||!Array.isArray(o.maint)) throw 0;
+    const stamp = bytes.slice(0,16).join('.');
+    // Opening the same link again must not undo changes made on this phone.
+    if(!db || (localStorage.getItem('foe-link')!==stamp && confirm('New data is available from your link. Replace the data on this phone?'))){
+      db=o; view={page:'stations',st:null,tab:'devices',row:null,show:'open'}; save(); localStorage.setItem('foe-link', stamp);
+    }
+    history.replaceState(null, '', location.pathname);
+    render();
+  }catch(x){ alert('Could not open the private link. Check your internet connection and use the full link.'); }
+}
+const openFromAddress = () => { const k=keyFrom(location.hash); if(k) loadPrivate(k); };
+addEventListener('hashchange', openFromAddress);
 let installEvent;
 addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvent=e; document.getElementById('install').hidden=false; });
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
+openFromAddress();
 </script>
 </body>
 </html>
